@@ -132,6 +132,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         prevItem.isEnabled = viewModel.history.count >= 2
         menu.addItem(prevItem)
 
+        // Favorite Current Wallpaper
+        let isCurrFav = viewModel.currentWallpaper.map { viewModel.isFavorite($0.id) } ?? false
+        let favTitle = isCurrFav ? "★ Unfavorite Current Wallpaper" : "☆ Favorite Current Wallpaper"
+        let favItem = NSMenuItem(
+            title: favTitle,
+            action: #selector(favoriteCurrentClicked),
+            keyEquivalent: ""
+        )
+        favItem.target = self
+        favItem.isEnabled = viewModel.currentWallpaper != nil
+        menu.addItem(favItem)
+
         // Skip & Block Current
         let blockItem = NSMenuItem(
             title: "Skip & Block Current",
@@ -177,6 +189,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func previousWallpaperClicked() {
         Task { await viewModel.applyPreviousWallpaper() }
+    }
+
+    @objc private func favoriteCurrentClicked() {
+        Task { await viewModel.toggleFavoriteCurrentWallpaper() }
     }
 
     @objc private func skipAndBlockClicked() {

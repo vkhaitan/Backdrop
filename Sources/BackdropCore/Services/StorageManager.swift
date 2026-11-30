@@ -158,14 +158,19 @@ public final class StorageManager {
 
     @discardableResult
     public func addFavorite(_ item: WallpaperItem, imageData: Data) throws -> [LocalWallpaperRecord] {
-        ensureDirectories()
         let fileName = "\(item.providerID)_\(item.id).\(item.fileExtension)"
-        let fileURL = favoritesDirectory.appendingPathComponent(fileName)
+        let record = LocalWallpaperRecord(from: item, localFileName: fileName)
+        return try addFavoriteRecord(record, imageData: imageData)
+    }
+
+    @discardableResult
+    public func addFavoriteRecord(_ record: LocalWallpaperRecord, imageData: Data) throws -> [LocalWallpaperRecord] {
+        ensureDirectories()
+        let fileURL = favoritesDirectory.appendingPathComponent(record.localFileName)
         try imageData.write(to: fileURL, options: .atomic)
 
         var favorites = loadFavorites()
-        favorites.removeAll { $0.id == item.id }
-        let record = LocalWallpaperRecord(from: item, localFileName: fileName)
+        favorites.removeAll { $0.id == record.id }
         favorites.insert(record, at: 0)
         persist(favorites, to: favoritesFileURL)
         return favorites

@@ -260,6 +260,41 @@ public final class AppViewModel: ObservableObject {
 
     public func removeFavorite(id: String) {
         favorites = storage.removeFavorite(id: id)
+        onStatusNeedsRefresh?()
+    }
+
+    public func toggleFavoriteCurrentWallpaper() async {
+        guard let current = currentWallpaper else {
+            statusMessage = "No active wallpaper to favorite."
+            return
+        }
+        await toggleFavoriteRecord(current)
+    }
+
+    public func toggleFavoriteRecord(_ record: LocalWallpaperRecord) async {
+        if isFavorite(record.id) {
+            favorites = storage.removeFavorite(id: record.id)
+            statusMessage = "Removed \(record.id) from Favorites"
+            onStatusNeedsRefresh?()
+            return
+        }
+
+        do {
+            let data: Data
+            if let localURL = storage.resolveLocalFileURL(for: record) {
+                data = try Data(contentsOf: localURL)
+            } else if let remote = record.remoteURL {
+                data = try await provider.downloadImageData(from: remote)
+            } else {
+                errorMessage = "Image file for \(record.id) is unavailable."
+                return
+            }
+            favorites = try storage.addFavoriteRecord(record, imageData: data)
+            statusMessage = "Saved \(record.id) to Favorites"
+            onStatusNeedsRefresh?()
+        } catch {
+            errorMessage = "Failed to save favorite: \(error.localizedDescription)"
+        }
     }
 
     // MARK: - Blocklist

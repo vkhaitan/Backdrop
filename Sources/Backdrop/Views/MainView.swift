@@ -56,6 +56,19 @@ struct MainView: View {
                     .fixedSize()
                     .help("Wallpaper scaling mode (Fill, Fit, Stretch, Center)")
 
+                    if let current = viewModel.currentWallpaper {
+                        let isFav = viewModel.isFavorite(current.id)
+                        Button {
+                            Task { await viewModel.toggleFavoriteCurrentWallpaper() }
+                        } label: {
+                            Image(systemName: isFav ? "star.fill" : "star")
+                                .foregroundColor(isFav ? .yellow : .primary)
+                        }
+                        .buttonStyle(.bordered)
+                        .hoverInteractive(scale: 1.05)
+                        .help(isFav ? "Unfavorite current wallpaper (\(current.id))" : "Favorite current wallpaper (\(current.id))")
+                    }
+
                     Button {
                         Task { await viewModel.rotateNextWallpaper() }
                     } label: {
