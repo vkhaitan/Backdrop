@@ -57,6 +57,7 @@ struct TagChipBar: View {
                         }
                         .buttonStyle(.plain)
                         .foregroundColor(.secondary)
+                        .hoverInteractive(scale: 1.15, showBackground: true)
                         .help("Scroll to end")
                     }
                 }
@@ -70,6 +71,7 @@ struct TagChipBar: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+                .hoverInteractive(scale: 1.03)
                 .popover(isPresented: $showAllTagsPopover, arrowEdge: .bottom) {
                     AllTagsPopoverView(
                         viewModel: viewModel,
@@ -99,6 +101,7 @@ private struct TagChipItem: View {
                     .lineLimit(1)
             }
             .buttonStyle(.plain)
+            .hoverInteractive(scale: 1.03)
 
             Button(action: onRemove) {
                 Image(systemName: "xmark.circle.fill")
@@ -106,6 +109,7 @@ private struct TagChipItem: View {
                     .foregroundColor(isActive ? .white.opacity(0.85) : .secondary)
             }
             .buttonStyle(.plain)
+            .hoverInteractive(scale: 1.15)
             .help("Remove tag \"\(tag)\"")
         }
         .padding(.horizontal, 10)

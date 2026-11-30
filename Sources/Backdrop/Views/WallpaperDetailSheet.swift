@@ -112,6 +112,7 @@ struct WallpaperDetailSheet: View {
                     Label("Set as Wallpaper", systemImage: "display")
                 }
                 .buttonStyle(.borderedProminent)
+                .hoverInteractive(scale: 1.03)
 
                 Button {
                     Task { await viewModel.toggleFavorite(item) }
@@ -121,6 +122,7 @@ struct WallpaperDetailSheet: View {
                         systemImage: viewModel.isFavorite(item.id) ? "star.fill" : "star"
                     )
                 }
+                .hoverInteractive(scale: 1.03)
 
                 Button {
                     viewModel.blockWallpaper(id: item.id)
@@ -128,12 +130,14 @@ struct WallpaperDetailSheet: View {
                 } label: {
                     Label("Block", systemImage: "nosign")
                 }
+                .hoverInteractive(scale: 1.03)
 
                 Spacer()
 
                 if let pageURL = item.pageURL {
                     Link("Open on Web", destination: pageURL)
                         .font(.caption)
+                        .hoverInteractive(showBackground: true)
                 }
             }
         }

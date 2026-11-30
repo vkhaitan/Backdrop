@@ -19,6 +19,7 @@ struct HistoryStripView: View {
                         }
                         .font(.caption)
                         .buttonStyle(.link)
+                        .hoverInteractive(showBackground: true)
                     }
                 }
                 .padding(.horizontal, 12)
@@ -53,6 +54,7 @@ struct HistoryStripView: View {
                                 )
                             }
                             .buttonStyle(.plain)
+                            .hoverInteractive(scale: 1.05)
                             .help("Reapply \(record.id) (\(record.resolution))")
                         }
                     }

@@ -116,6 +116,7 @@ struct WallpaperCardView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
+                .hoverInteractive(scale: 1.03)
 
                 Button {
                     viewModel.selectedWallpaper = item
@@ -125,6 +126,7 @@ struct WallpaperCardView: View {
                         .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
+                .hoverInteractive(scale: 1.1, showBackground: true)
                 .help("Preview on desktop before setting")
 
                 Spacer()
@@ -137,6 +139,7 @@ struct WallpaperCardView: View {
                         .foregroundColor(viewModel.isFavorite(item.id) ? .yellow : .secondary)
                 }
                 .buttonStyle(.plain)
+                .hoverInteractive(scale: 1.12, showBackground: true)
                 .help(viewModel.isFavorite(item.id) ? "Remove from Favorites" : "Save to Favorites")
 
                 Button {
@@ -147,6 +150,7 @@ struct WallpaperCardView: View {
                         .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
+                .hoverInteractive(scale: 1.12, showBackground: true)
                 .help("Block & never show again")
             }
             .padding(.horizontal, 10)

@@ -108,6 +108,7 @@ struct FilterSidebarView: View {
                                 Label("Match Current Display", systemImage: "display")
                                     .frame(maxWidth: .infinity)
                             }
+                            .hoverInteractive(scale: 1.02)
 
                             VStack(alignment: .leading, spacing: 4) {
                                 ForEach(ResolutionPreset.common) { preset in
@@ -117,6 +118,7 @@ struct FilterSidebarView: View {
                                     }
                                     .buttonStyle(.link)
                                     .font(.caption)
+                                    .hoverInteractive(scale: 1.02, showBackground: true)
                                 }
                             }
                         }
@@ -151,6 +153,7 @@ struct FilterSidebarView: View {
                                 }
                                 .buttonStyle(.link)
                                 .font(.caption)
+                                .hoverInteractive(showBackground: true)
                             }
                         }
 
@@ -169,6 +172,7 @@ struct FilterSidebarView: View {
                                         )
                                 }
                                 .buttonStyle(.plain)
+                                .hoverInteractive(scale: 1.15)
                                 .help("#\(hex)")
                             }
                         }
@@ -181,6 +185,7 @@ struct FilterSidebarView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
+                    .hoverInteractive(scale: 1.02)
                     .padding(.top, 4)
                 }
             }

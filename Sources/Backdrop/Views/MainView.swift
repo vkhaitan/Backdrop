@@ -62,6 +62,7 @@ struct MainView: View {
                         Label("Next Wallpaper", systemImage: "arrow.triangle.2.circlepath")
                     }
                     .buttonStyle(.bordered)
+                    .hoverInteractive(scale: 1.02)
 
                     Button {
                         viewModel.showSettings = true
@@ -69,6 +70,7 @@ struct MainView: View {
                         Image(systemName: "gearshape")
                     }
                     .buttonStyle(.bordered)
+                    .hoverInteractive(scale: 1.05)
                     .help("Settings")
                 }
                 .padding(.horizontal, 12)
@@ -90,6 +92,7 @@ struct MainView: View {
                         }
                         .font(.caption)
                         .buttonStyle(.link)
+                        .hoverInteractive(showBackground: true)
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
