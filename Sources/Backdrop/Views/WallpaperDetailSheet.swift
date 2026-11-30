@@ -48,7 +48,7 @@ struct WallpaperDetailSheet: View {
 
             if previewMode == .desktop {
                 DesktopMockupPreview(
-                    imageURL: item.thumbnailOriginalURL,
+                    imageURL: item.fullImageURL,
                     scalingMode: viewModel.settings.scalingMode,
                     screenAspectRatio: screenAspectRatio,
                     wallpaperWidth: item.width,
@@ -56,7 +56,7 @@ struct WallpaperDetailSheet: View {
                 )
                 .frame(maxWidth: .infinity, maxHeight: 420)
             } else {
-                CachedAsyncImage(url: item.thumbnailOriginalURL, contentMode: .fit)
+                CachedAsyncImage(url: item.fullImageURL, contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: 420)
                     .background(Color.black.opacity(0.1))
                     .cornerRadius(8)

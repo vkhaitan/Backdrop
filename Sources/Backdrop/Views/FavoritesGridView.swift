@@ -45,9 +45,11 @@ private struct FavoriteCardView: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .topTrailing) {
-                CachedAsyncImage(url: viewModel.storage.favoriteFileURL(for: record))
+                Color.clear
                     .frame(height: 168)
-                    .frame(maxWidth: .infinity)
+                    .overlay(
+                        CachedAsyncImage(url: viewModel.storage.favoriteFileURL(for: record))
+                    )
                     .clipped()
 
                 Text(record.resolution)

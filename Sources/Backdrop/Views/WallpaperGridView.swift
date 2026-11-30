@@ -75,9 +75,11 @@ struct WallpaperCardView: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .topTrailing) {
-                CachedAsyncImage(url: item.thumbnailLargeURL)
+                Color.clear
                     .frame(height: 168)
-                    .frame(maxWidth: .infinity)
+                    .overlay(
+                        CachedAsyncImage(url: item.thumbnailLargeURL)
+                    )
                     .clipped()
                     .contentShape(Rectangle())
                     .onTapGesture {
