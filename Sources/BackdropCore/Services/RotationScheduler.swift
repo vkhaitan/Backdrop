@@ -137,6 +137,32 @@ public final class RotationScheduler {
         return query
     }
 
+    public static func pickFavoriteCandidate(
+        favorites: [LocalWallpaperRecord],
+        blocklist: Set<String>,
+        currentID: String?,
+        shuffle: Bool,
+        fileExists: (LocalWallpaperRecord) -> Bool
+    ) -> LocalWallpaperRecord? {
+        let valid = favorites.filter { !blocklist.contains($0.id) && fileExists($0) }
+        guard !valid.isEmpty else { return nil }
+        if valid.count == 1 {
+            return valid[0]
+        }
+
+        if shuffle {
+            let others = valid.filter { $0.id != currentID }
+            return others.randomElement() ?? valid.randomElement()
+        } else {
+            if let currentID = currentID,
+               let idx = valid.firstIndex(where: { $0.id == currentID }) {
+                let nextIndex = (idx + 1) % valid.count
+                return valid[nextIndex]
+            }
+            return valid.first
+        }
+    }
+
     public static func pickOfflineFallback(
         favorites: [LocalWallpaperRecord],
         history: [LocalWallpaperRecord],

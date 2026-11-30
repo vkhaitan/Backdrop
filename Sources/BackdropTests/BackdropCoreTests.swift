@@ -225,6 +225,42 @@ final class BackdropCoreTests: XCTestCase {
         XCTAssertEqual(decodedLegacy.lastSearchQuery, SearchQuery())
     }
 
+    func testPickFavoriteCandidateSequentialAndShuffle() {
+        let fav1 = LocalWallpaperRecord(id: "f1", localFileName: "f1.jpg", resolution: "1920x1080", width: 1920, height: 1080)
+        let fav2 = LocalWallpaperRecord(id: "f2", localFileName: "f2.jpg", resolution: "1920x1080", width: 1920, height: 1080)
+        let fav3 = LocalWallpaperRecord(id: "f3", localFileName: "f3.jpg", resolution: "1920x1080", width: 1920, height: 1080)
+
+        // Sequential from f1 skips blocked f2 -> picks f3
+        let nextSeq = RotationScheduler.pickFavoriteCandidate(
+            favorites: [fav1, fav2, fav3],
+            blocklist: ["f2"],
+            currentID: "f1",
+            shuffle: false,
+            fileExists: { _ in true }
+        )
+        XCTAssertEqual(nextSeq?.id, "f3")
+
+        // Sequential wraps around from f3 -> f1
+        let wrapped = RotationScheduler.pickFavoriteCandidate(
+            favorites: [fav1, fav2, fav3],
+            blocklist: ["f2"],
+            currentID: "f3",
+            shuffle: false,
+            fileExists: { _ in true }
+        )
+        XCTAssertEqual(wrapped?.id, "f1")
+
+        // Shuffle avoids currentID when multiple exist
+        let shuffled = RotationScheduler.pickFavoriteCandidate(
+            favorites: [fav1, fav3],
+            blocklist: [],
+            currentID: "f1",
+            shuffle: true,
+            fileExists: { _ in true }
+        )
+        XCTAssertEqual(shuffled?.id, "f3")
+    }
+
     // MARK: - Helpers
 
     private func makeSampleWallpaper(id: String) -> WallpaperItem {

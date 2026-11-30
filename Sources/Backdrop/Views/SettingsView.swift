@@ -105,6 +105,7 @@ struct SettingsView: View {
                                 }
                             )) {
                                 Text("All Saved Tags").tag("")
+                                Text("★ Favorites Only (\(viewModel.favorites.count))").tag(AppSettings.favoritesTagSource)
                                 ForEach(viewModel.savedTags, id: \.self) { tag in
                                     Text("#\(tag)").tag(tag)
                                 }

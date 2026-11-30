@@ -90,6 +90,8 @@ public struct HotkeyConfig: Codable, Equatable, Hashable, Sendable {
 }
 
 public struct AppSettings: Codable, Equatable, Sendable {
+    public static let favoritesTagSource = "__favorites__"
+
     public var scalingMode: WallpaperScalingMode
     public var rotationEnabled: Bool
     public var rotationMode: RotationMode

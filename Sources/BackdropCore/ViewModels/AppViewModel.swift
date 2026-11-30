@@ -293,6 +293,22 @@ public final class AppViewModel: ObservableObject {
         isRotating = true
         defer { isRotating = false }
 
+        if settings.rotationTagSource == AppSettings.favoritesTagSource {
+            if let picked = RotationScheduler.pickFavoriteCandidate(
+                favorites: favorites,
+                blocklist: blocklist,
+                currentID: currentWallpaper?.id,
+                shuffle: settings.shuffleRotation,
+                fileExists: { [storage] rec in storage.resolveLocalFileURL(for: rec) != nil }
+            ) {
+                await applyLocalRecord(picked)
+                statusMessage = "Favorites rotation: applied \(picked.id)"
+            } else {
+                errorMessage = "No Favorites available to rotate. Star some wallpapers first!"
+            }
+            return
+        }
+
         let isDark = RotationScheduler.isSystemDarkMode()
         let rotationQuery = RotationScheduler.buildRotationQuery(
             baseQuery: searchQuery,
