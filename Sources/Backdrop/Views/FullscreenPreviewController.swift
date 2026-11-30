@@ -22,11 +22,13 @@ final class FullscreenPreviewController {
                 Task {
                     await viewModel.applyWallpaper(item)
                     self.close()
+                    viewModel.selectedWallpaper = nil
                     onApplied()
                 }
             },
             onClose: {
                 self.close()
+                viewModel.selectedWallpaper = nil
             }
         )
 
@@ -49,6 +51,9 @@ final class FullscreenPreviewController {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             if event.keyCode == 53 { // Escape
                 self?.close()
+                Task { @MainActor in
+                    viewModel.selectedWallpaper = nil
+                }
                 return nil
             }
             return event
@@ -117,11 +122,33 @@ private struct FullscreenPreviewView: View {
                             Label("Set as Wallpaper", systemImage: "display")
                         }
                         .buttonStyle(.borderedProminent)
+                        .hoverInteractive(scale: 1.03)
+
+                        Button {
+                            Task { await viewModel.toggleFavorite(item) }
+                        } label: {
+                            Image(systemName: viewModel.isFavorite(item.id) ? "star.fill" : "star")
+                                .foregroundColor(viewModel.isFavorite(item.id) ? .yellow : .primary)
+                        }
+                        .buttonStyle(.bordered)
+                        .hoverInteractive(scale: 1.05)
+                        .help(viewModel.isFavorite(item.id) ? "Remove from Favorites" : "Save to Favorites")
+
+                        Button {
+                            viewModel.blockWallpaper(id: item.id)
+                            onClose()
+                        } label: {
+                            Image(systemName: "nosign")
+                        }
+                        .buttonStyle(.bordered)
+                        .hoverInteractive(scale: 1.05)
+                        .help("Block & never show again")
 
                         Button("Close (Esc)") {
                             onClose()
                         }
                         .buttonStyle(.bordered)
+                        .hoverInteractive(scale: 1.03)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)

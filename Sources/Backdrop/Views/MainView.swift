@@ -114,7 +114,7 @@ struct MainView: View {
         }
         .onChange(of: viewModel.selectedWallpaper) { selected in
             if let item = selected {
-                DetailWindowController.shared.show(item: item, viewModel: viewModel)
+                FullscreenPreviewController.shared.show(item: item, viewModel: viewModel) {}
             }
         }
         .sheet(isPresented: $viewModel.showSettings) {
