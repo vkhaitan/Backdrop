@@ -3,6 +3,7 @@ import BackdropCore
 
 struct FilterSidebarView: View {
     @ObservedObject var viewModel: AppViewModel
+    @State private var keywordsDraft: String = ""
 
     private let colorColumns = Array(repeating: GridItem(.fixed(22), spacing: 6), count: 6)
 
@@ -16,18 +17,21 @@ struct FilterSidebarView: View {
                             .font(.headline)
 
                         HStack(spacing: 6) {
-                            TextField("Keywords or tags…", text: $viewModel.searchQuery.keywords)
+                            TextField("Keywords or tags…", text: $keywordsDraft)
                                 .textFieldStyle(.roundedBorder)
                                 .onSubmit {
+                                    viewModel.searchQuery.keywords = keywordsDraft
                                     Task { await viewModel.search(resetPage: true, saveTag: true) }
                                 }
 
                             Button {
+                                viewModel.searchQuery.keywords = keywordsDraft
                                 Task { await viewModel.search(resetPage: true, saveTag: true) }
                             } label: {
                                 Image(systemName: "magnifyingglass")
                             }
                             .keyboardShortcut(.return, modifiers: [])
+                            .hoverInteractive(scale: 1.05)
                         }
                     }
 
@@ -179,6 +183,7 @@ struct FilterSidebarView: View {
                     }
 
                     Button {
+                        viewModel.searchQuery.keywords = keywordsDraft
                         Task { await viewModel.search(resetPage: true, saveTag: true) }
                     } label: {
                         Text("Apply Filters & Search")
@@ -192,6 +197,14 @@ struct FilterSidebarView: View {
             .padding(14)
         }
         .background(VisualEffectBlur(material: .sidebar, blendingMode: .withinWindow))
+        .onAppear {
+            keywordsDraft = viewModel.searchQuery.keywords
+        }
+        .onChange(of: viewModel.searchQuery.keywords) { newValue in
+            if keywordsDraft != newValue {
+                keywordsDraft = newValue
+            }
+        }
     }
 }
 
