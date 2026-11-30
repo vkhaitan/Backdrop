@@ -106,6 +106,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var hotkey: HotkeyConfig
     public var maxCachedWallpapers: Int
     public var lastRotationDate: Date?
+    public var lastSearchQuery: SearchQuery
 
     public init(
         scalingMode: WallpaperScalingMode = .fill,
@@ -123,7 +124,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         launchAtLogin: Bool = false,
         hotkey: HotkeyConfig = HotkeyConfig(),
         maxCachedWallpapers: Int = 50,
-        lastRotationDate: Date? = nil
+        lastRotationDate: Date? = nil,
+        lastSearchQuery: SearchQuery = SearchQuery()
     ) {
         self.scalingMode = scalingMode
         self.rotationEnabled = rotationEnabled
@@ -141,6 +143,29 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.hotkey = hotkey
         self.maxCachedWallpapers = maxCachedWallpapers
         self.lastRotationDate = lastRotationDate
+        self.lastSearchQuery = lastSearchQuery
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = AppSettings()
+        self.scalingMode = try c.decodeIfPresent(WallpaperScalingMode.self, forKey: .scalingMode) ?? defaults.scalingMode
+        self.rotationEnabled = try c.decodeIfPresent(Bool.self, forKey: .rotationEnabled) ?? defaults.rotationEnabled
+        self.rotationMode = try c.decodeIfPresent(RotationMode.self, forKey: .rotationMode) ?? defaults.rotationMode
+        self.customIntervalMinutes = try c.decodeIfPresent(Int.self, forKey: .customIntervalMinutes) ?? defaults.customIntervalMinutes
+        self.dailyHour = try c.decodeIfPresent(Int.self, forKey: .dailyHour) ?? defaults.dailyHour
+        self.dailyMinute = try c.decodeIfPresent(Int.self, forKey: .dailyMinute) ?? defaults.dailyMinute
+        self.rotationTagSource = try c.decodeIfPresent(String.self, forKey: .rotationTagSource)
+        self.shuffleRotation = try c.decodeIfPresent(Bool.self, forKey: .shuffleRotation) ?? defaults.shuffleRotation
+        self.dayNightEnabled = try c.decodeIfPresent(Bool.self, forKey: .dayNightEnabled) ?? defaults.dayNightEnabled
+        self.lightModePreset = try c.decodeIfPresent(AppearancePreset.self, forKey: .lightModePreset) ?? defaults.lightModePreset
+        self.darkModePreset = try c.decodeIfPresent(AppearancePreset.self, forKey: .darkModePreset) ?? defaults.darkModePreset
+        self.wallhavenAPIKey = try c.decodeIfPresent(String.self, forKey: .wallhavenAPIKey) ?? defaults.wallhavenAPIKey
+        self.launchAtLogin = try c.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? defaults.launchAtLogin
+        self.hotkey = try c.decodeIfPresent(HotkeyConfig.self, forKey: .hotkey) ?? defaults.hotkey
+        self.maxCachedWallpapers = try c.decodeIfPresent(Int.self, forKey: .maxCachedWallpapers) ?? defaults.maxCachedWallpapers
+        self.lastRotationDate = try c.decodeIfPresent(Date.self, forKey: .lastRotationDate)
+        self.lastSearchQuery = try c.decodeIfPresent(SearchQuery.self, forKey: .lastSearchQuery) ?? defaults.lastSearchQuery
     }
 
     public var effectiveIntervalSeconds: TimeInterval {

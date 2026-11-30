@@ -215,6 +215,14 @@ struct SettingsView: View {
             lightTagDraft = viewModel.settings.lightModePreset.tag
             darkTagDraft = viewModel.settings.darkModePreset.tag
         }
+        .onDisappear {
+            commitInterval()
+            commitAppearanceTags()
+            let trimmedKey = apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmedKey != viewModel.settings.wallhavenAPIKey {
+                viewModel.updateSettings { $0.wallhavenAPIKey = trimmedKey }
+            }
+        }
     }
 
     private func commitInterval() {

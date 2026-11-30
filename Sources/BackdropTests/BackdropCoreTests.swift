@@ -193,6 +193,38 @@ final class BackdropCoreTests: XCTestCase {
         XCTAssertEqual(pickedOther?.id, "fav2")
     }
 
+    // MARK: - Settings Persistence
+
+    func testSettingsPersistSearchQueryAndDecodeLegacyJSON() throws {
+        var settings = AppSettings()
+        settings.scalingMode = .fit
+        settings.lastSearchQuery = SearchQuery(
+            keywords: "landscape",
+            sorting: .favorites,
+            resolutionMode: .exact,
+            width: 3840,
+            height: 2160,
+            aspectRatio: .r21x9,
+            colorHex: "0066cc"
+        )
+        storage.saveSettings(settings)
+
+        let reloaded = storage.loadSettings()
+        XCTAssertEqual(reloaded.scalingMode, .fit)
+        XCTAssertEqual(reloaded.lastSearchQuery.resolutionMode, .exact)
+        XCTAssertEqual(reloaded.lastSearchQuery.width, 3840)
+        XCTAssertEqual(reloaded.lastSearchQuery.height, 2160)
+        XCTAssertEqual(reloaded.lastSearchQuery.aspectRatio, .r21x9)
+        XCTAssertEqual(reloaded.lastSearchQuery.keywords, "landscape")
+
+        // Verify legacy JSON without lastSearchQuery decodes cleanly
+        let legacyJSON = #"{"scalingMode":"center","rotationEnabled":true}"#.data(using: .utf8)!
+        let decodedLegacy = try JSONDecoder().decode(AppSettings.self, from: legacyJSON)
+        XCTAssertEqual(decodedLegacy.scalingMode, .center)
+        XCTAssertTrue(decodedLegacy.rotationEnabled)
+        XCTAssertEqual(decodedLegacy.lastSearchQuery, SearchQuery())
+    }
+
     // MARK: - Helpers
 
     private func makeSampleWallpaper(id: String) -> WallpaperItem {

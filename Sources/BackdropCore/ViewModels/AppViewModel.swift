@@ -42,6 +42,7 @@ public final class AppViewModel: ObservableObject {
 
     private var currentPage = 1
     private var isRotating = false
+    private var cancellables = Set<AnyCancellable>()
 
     public init(
         provider: WallpaperProvider = WallhavenProvider(),
@@ -66,9 +67,19 @@ public final class AppViewModel: ObservableObject {
         self.favorites = storage.loadFavorites()
         self.history = storage.loadHistory()
         self.blocklist = storage.loadBlocklist()
-        self.searchQuery = SearchQuery()
+        self.searchQuery = loadedSettings.lastSearchQuery
 
         configureSchedulerAndHotkey()
+
+        $searchQuery
+            .dropFirst()
+            .debounce(for: .milliseconds(250), scheduler: RunLoop.main)
+            .sink { [weak self] query in
+                guard let self = self else { return }
+                self.settings.lastSearchQuery = query
+                self.storage.saveSettings(self.settings)
+            }
+            .store(in: &cancellables)
     }
 
     public func bootstrap() {
