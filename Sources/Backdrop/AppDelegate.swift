@@ -1,14 +1,15 @@
 import Foundation
 import AppKit
+import SwiftUI
 import BackdropCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let viewModel = AppViewModel()
     private var statusItem: NSStatusItem?
+    private var mainWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.regular)
         setupStatusBar()
         viewModel.onStatusNeedsRefresh = { [weak self] in
             self?.rebuildMenu()
@@ -21,23 +22,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             queue: .main
         ) { notification in
             let closingWindow = notification.object as? NSWindow
-            Task { @MainActor in
-                guard let closingWindow = closingWindow,
-                      closingWindow.level == .normal,
-                      closingWindow.styleMask.contains(.titled) else { return }
-
-                try? await Task.sleep(nanoseconds: 60_000_000)
-                let hasVisibleWindow = NSApp.windows.contains {
-                    $0 !== closingWindow &&
-                    $0.isVisible &&
-                    $0.level == .normal &&
-                    $0.styleMask.contains(.titled)
-                }
-                if !hasVisibleWindow {
-                    NSApp.setActivationPolicy(.accessory)
-                }
+            Task { @MainActor [weak self] in
+                guard let self = self,
+                      let closingWindow = closingWindow,
+                      closingWindow === self.mainWindow else { return }
+                NSApp.setActivationPolicy(.accessory)
             }
         }
+
+        openMainWindow()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -208,13 +201,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func openMainWindow() {
         NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
-        if let window = NSApp.windows.first(where: { $0.level == .normal && $0.styleMask.contains(.titled) }) {
+
+        if mainWindow == nil {
+            let hostingController = NSHostingController(rootView: MainView(viewModel: viewModel))
+            let window = NSWindow(contentViewController: hostingController)
+            window.title = "Backdrop"
+            window.setContentSize(NSSize(width: 1080, height: 700))
+            window.minSize = NSSize(width: 960, height: 640)
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            mainWindow = window
+        }
+
+        if let window = mainWindow {
             if window.isMiniaturized {
                 window.deminiaturize(nil)
             }
             window.makeKeyAndOrderFront(nil)
         }
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     func openSettings() {

@@ -6,9 +6,8 @@ struct BackdropApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var body: some Scene {
-        WindowGroup("Backdrop") {
-            MainView(viewModel: appDelegate.viewModel)
-                .frame(minWidth: 960, minHeight: 640)
+        Settings {
+            EmptyView()
         }
         .commands {
             CommandGroup(replacing: .appSettings) {
