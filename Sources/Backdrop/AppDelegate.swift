@@ -1,0 +1,196 @@
+import Foundation
+import AppKit
+import BackdropCore
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let viewModel = AppViewModel()
+    private var statusItem: NSStatusItem?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.regular)
+        setupStatusBar()
+        viewModel.onStatusNeedsRefresh = { [weak self] in
+            self?.rebuildMenu()
+        }
+        viewModel.bootstrap()
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        // Keep running in the menu bar so scheduled rotation continues
+        return false
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag {
+            openMainWindow()
+        }
+        return true
+    }
+
+    // MARK: - NSStatusBar & NSMenu (macOS 12 compatible)
+
+    private func setupStatusBar() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        if let button = item.button {
+            button.image = makeMenuBarIcon()
+            button.toolTip = "Backdrop Wallpaper Manager"
+        }
+        self.statusItem = item
+        rebuildMenu()
+    }
+
+    private func makeMenuBarIcon() -> NSImage {
+        let size = NSSize(width: 18, height: 18)
+        let image = NSImage(size: size, flipped: false) { rect in
+            NSColor.black.setStroke()
+            NSColor.black.setFill()
+
+            // Outer rounded frame
+            let frameRect = rect.insetBy(dx: 1.5, dy: 2.5)
+            let framePath = NSBezierPath(roundedRect: frameRect, xRadius: 3.0, yRadius: 3.0)
+            framePath.lineWidth = 1.4
+            framePath.stroke()
+
+            // Sun dot
+            let sun = NSBezierPath(ovalIn: NSRect(x: 11.2, y: 10.6, width: 2.4, height: 2.4))
+            sun.fill()
+
+            // Mountain silhouette inside frame
+            let mountain = NSBezierPath()
+            mountain.move(to: NSPoint(x: frameRect.minX + 1.0, y: frameRect.minY + 1.0))
+            mountain.line(to: NSPoint(x: 6.8, y: 9.8))
+            mountain.line(to: NSPoint(x: 10.0, y: 6.2))
+            mountain.line(to: NSPoint(x: 12.2, y: 8.3))
+            mountain.line(to: NSPoint(x: frameRect.maxX - 1.0, y: frameRect.minY + 1.0))
+            mountain.close()
+            mountain.fill()
+
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
+    func rebuildMenu() {
+        let menu = NSMenu()
+
+        // Status header
+        let statusTitle: String
+        if let current = viewModel.currentWallpaper {
+            let tagPart = current.tagUsed.map { " • #\($0)" } ?? ""
+            statusTitle = "Current: \(current.id) (\(current.resolution))\(tagPart)"
+        } else {
+            statusTitle = "No wallpaper applied yet"
+        }
+        let statusMenuItem = NSMenuItem(title: statusTitle, action: nil, keyEquivalent: "")
+        statusMenuItem.isEnabled = false
+        menu.addItem(statusMenuItem)
+
+        let rotationStateText = viewModel.settings.rotationEnabled
+            ? "Auto-Rotation: Active (\(viewModel.settings.rotationMode.displayName))"
+            : "Auto-Rotation: Paused"
+        let rotationStateItem = NSMenuItem(title: rotationStateText, action: nil, keyEquivalent: "")
+        rotationStateItem.isEnabled = false
+        menu.addItem(rotationStateItem)
+
+        menu.addItem(.separator())
+
+        // Next Wallpaper Now
+        let nextItem = NSMenuItem(
+            title: "Next Wallpaper Now (\(viewModel.settings.hotkey.displayString))",
+            action: #selector(nextWallpaperClicked),
+            keyEquivalent: ""
+        )
+        nextItem.target = self
+        menu.addItem(nextItem)
+
+        // Previous Wallpaper
+        let prevItem = NSMenuItem(
+            title: "Previous Wallpaper",
+            action: #selector(previousWallpaperClicked),
+            keyEquivalent: ""
+        )
+        prevItem.target = self
+        prevItem.isEnabled = viewModel.history.count >= 2
+        menu.addItem(prevItem)
+
+        // Skip & Block Current
+        let blockItem = NSMenuItem(
+            title: "Skip & Block Current",
+            action: #selector(skipAndBlockClicked),
+            keyEquivalent: ""
+        )
+        blockItem.target = self
+        menu.addItem(blockItem)
+
+        menu.addItem(.separator())
+
+        // Pause / Resume Rotation
+        let pauseTitle = viewModel.settings.rotationEnabled ? "Pause Rotation" : "Resume Rotation"
+        let pauseItem = NSMenuItem(title: pauseTitle, action: #selector(toggleRotationClicked), keyEquivalent: "")
+        pauseItem.target = self
+        menu.addItem(pauseItem)
+
+        menu.addItem(.separator())
+
+        // Open Window & Settings
+        let openItem = NSMenuItem(title: "Open Window", action: #selector(openWindowClicked), keyEquivalent: "o")
+        openItem.target = self
+        menu.addItem(openItem)
+
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettingsClicked), keyEquivalent: ",")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+
+        menu.addItem(.separator())
+
+        let quitItem = NSMenuItem(title: "Quit Backdrop", action: #selector(quitClicked), keyEquivalent: "q")
+        quitItem.target = self
+        menu.addItem(quitItem)
+
+        statusItem?.menu = menu
+    }
+
+    // MARK: - Menu Actions
+
+    @objc private func nextWallpaperClicked() {
+        Task { await viewModel.rotateNextWallpaper() }
+    }
+
+    @objc private func previousWallpaperClicked() {
+        Task { await viewModel.applyPreviousWallpaper() }
+    }
+
+    @objc private func skipAndBlockClicked() {
+        Task { await viewModel.skipAndBlockCurrent() }
+    }
+
+    @objc private func toggleRotationClicked() {
+        viewModel.toggleRotationEnabled()
+    }
+
+    @objc private func openWindowClicked() {
+        openMainWindow()
+    }
+
+    @objc private func openSettingsClicked() {
+        openSettings()
+    }
+
+    @objc private func quitClicked() {
+        NSApp.terminate(nil)
+    }
+
+    func openMainWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        if let window = NSApp.windows.first(where: { $0.canBecomeMain }) {
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    func openSettings() {
+        openMainWindow()
+        viewModel.showSettings = true
+    }
+}
