@@ -41,6 +41,16 @@ struct WallpaperDetailSheet: View {
 
                 Spacer()
 
+                Button {
+                    FullscreenPreviewController.shared.show(item: item, viewModel: viewModel) {
+                        dismiss()
+                    }
+                } label: {
+                    Label("Fullscreen", systemImage: "arrow.up.left.and.arrow.down.right")
+                }
+                .buttonStyle(.bordered)
+                .help("Preview full screen (Esc to exit)")
+
                 Button("Close") {
                     dismiss()
                 }
