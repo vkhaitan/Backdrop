@@ -115,6 +115,16 @@ struct WallpaperCardView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
 
+                Button {
+                    viewModel.selectedWallpaper = item
+                } label: {
+                    Image(systemName: "eye")
+                        .font(.system(size: 13))
+                        .foregroundColor(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("Preview on desktop before setting")
+
                 Spacer()
 
                 Button {

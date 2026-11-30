@@ -1,26 +1,66 @@
 import SwiftUI
+import AppKit
 import BackdropCore
+
+private enum DetailPreviewMode: String, CaseIterable, Identifiable {
+    case desktop = "Desktop Preview"
+    case original = "Full Image"
+    var id: String { rawValue }
+}
 
 struct WallpaperDetailSheet: View {
     let item: WallpaperItem
     @ObservedObject var viewModel: AppViewModel
     @Environment(\.dismiss) private var dismiss
 
+    @State private var previewMode: DetailPreviewMode = .desktop
+
+    private var screenAspectRatio: CGFloat {
+        if let screen = NSScreen.main ?? NSScreen.screens.first, screen.frame.height > 0 {
+            return screen.frame.width / screen.frame.height
+        }
+        return 16.0 / 10.0
+    }
+
     var body: some View {
         VStack(spacing: 14) {
             HStack {
                 Text("Wallpaper \(item.id)")
                     .font(.headline)
+
                 Spacer()
+
+                Picker("", selection: $previewMode) {
+                    ForEach(DetailPreviewMode.allCases) { mode in
+                        Text(mode.rawValue).tag(mode)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .fixedSize()
+
+                Spacer()
+
                 Button("Close") {
                     dismiss()
                 }
             }
 
-            CachedAsyncImage(url: item.thumbnailOriginalURL, contentMode: .fit)
+            if previewMode == .desktop {
+                DesktopMockupPreview(
+                    imageURL: item.thumbnailOriginalURL,
+                    scalingMode: viewModel.settings.scalingMode,
+                    screenAspectRatio: screenAspectRatio,
+                    wallpaperWidth: item.width,
+                    wallpaperHeight: item.height
+                )
                 .frame(maxWidth: .infinity, maxHeight: 420)
-                .background(Color.black.opacity(0.1))
-                .cornerRadius(8)
+            } else {
+                CachedAsyncImage(url: item.thumbnailOriginalURL, contentMode: .fit)
+                    .frame(maxWidth: .infinity, maxHeight: 420)
+                    .background(Color.black.opacity(0.1))
+                    .cornerRadius(8)
+            }
 
             HStack(spacing: 16) {
                 Label(item.resolution, systemImage: "aspectratio")
@@ -88,6 +128,125 @@ struct WallpaperDetailSheet: View {
             }
         }
         .padding(18)
-        .frame(minWidth: 680, minHeight: 540)
+        .frame(minWidth: 720, minHeight: 560)
+    }
+}
+
+private struct DesktopMockupPreview: View {
+    let imageURL: URL
+    let scalingMode: WallpaperScalingMode
+    let screenAspectRatio: CGFloat
+    let wallpaperWidth: Int
+    let wallpaperHeight: Int
+
+    var body: some View {
+        GeometryReader { geo in
+            let maxW = geo.size.width
+            let maxH = geo.size.height
+            let fitW = min(maxW, maxH * screenAspectRatio)
+            let fitH = fitW / screenAspectRatio
+
+            ZStack {
+                Color.black
+
+                scaledWallpaper(containerWidth: fitW, containerHeight: fitH)
+
+                // Simulated macOS Menu Bar & Dock overlay
+                VStack(spacing: 0) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "applelogo")
+                            .font(.system(size: 8))
+                        Text("Finder  File  Edit  View")
+                            .font(.system(size: 8, weight: .medium))
+                        Spacer()
+                        Image(systemName: "wifi")
+                            .font(.system(size: 8))
+                        Text("Tue 8:20 PM")
+                            .font(.system(size: 8, weight: .medium))
+                    }
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 8)
+                    .frame(height: 16)
+                    .background(Color.black.opacity(0.35))
+
+                    Spacer()
+
+                    // Simulated macOS Dock
+                    HStack(spacing: 5) {
+                        ForEach(0..<7, id: \.self) { idx in
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(dockColor(idx))
+                                .frame(width: 14, height: 14)
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(.ultraThinMaterial)
+                    .cornerRadius(8)
+                    .padding(.bottom, 6)
+                }
+            }
+            .frame(width: fitW, height: fitH)
+            .clipped()
+            .cornerRadius(10)
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(Color.primary.opacity(0.25), lineWidth: 2)
+            )
+            .shadow(color: Color.black.opacity(0.3), radius: 10, x: 0, y: 4)
+            .frame(width: maxW, height: maxH)
+        }
+    }
+
+    @ViewBuilder
+    private func scaledWallpaper(containerWidth: CGFloat, containerHeight: CGFloat) -> some View {
+        switch scalingMode {
+        case .fill:
+            CachedAsyncImage(url: imageURL, contentMode: .fill)
+                .frame(width: containerWidth, height: containerHeight)
+                .clipped()
+        case .fit:
+            CachedAsyncImage(url: imageURL, contentMode: .fit)
+                .frame(width: containerWidth, height: containerHeight)
+        case .stretch:
+            StretchAsyncImage(url: imageURL)
+                .frame(width: containerWidth, height: containerHeight)
+        case .center:
+            let displayPxW = NSScreen.main?.frame.width ?? 1440
+            let scale = containerWidth / max(1, displayPxW)
+            let backingScale = NSScreen.main?.backingScaleFactor ?? 2.0
+            let logicalW = CGFloat(wallpaperWidth) / backingScale * scale
+            let logicalH = CGFloat(wallpaperHeight) / backingScale * scale
+            CachedAsyncImage(url: imageURL, contentMode: .fit)
+                .frame(width: max(40, logicalW), height: max(40, logicalH))
+                .frame(width: containerWidth, height: containerHeight)
+                .clipped()
+        }
+    }
+
+    private func dockColor(_ index: Int) -> Color {
+        let palette: [Color] = [.blue, .cyan, .orange, .purple, .green, .pink, .indigo]
+        return palette[index % palette.count].opacity(0.85)
+    }
+}
+
+private struct StretchAsyncImage: View {
+    let url: URL
+    @State private var nsImage: NSImage?
+
+    var body: some View {
+        Group {
+            if let img = nsImage {
+                Image(nsImage: img)
+                    .resizable()
+            } else {
+                ProgressView()
+            }
+        }
+        .onAppear {
+            Task {
+                nsImage = await ThumbnailCache.shared.loadImage(from: url)
+            }
+        }
     }
 }
