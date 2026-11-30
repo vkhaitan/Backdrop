@@ -1,10 +1,10 @@
 import SwiftUI
 import AppKit
 
-/// Adds pointing-hand cursor and subtle scale/opacity/highlight feedback on hover (macOS 12+ compatible).
+/// Adds pointing-hand cursor, accent-color tinting, and subtle scale feedback on hover (macOS 12+ compatible).
 struct HoverFeedbackModifier: ViewModifier {
     var scale: CGFloat = 1.04
-    var showBackground: Bool = false
+    var showBackground: Bool = true
     var cornerRadius: CGFloat = 6
 
     @State private var isHovered = false
@@ -14,13 +14,23 @@ struct HoverFeedbackModifier: ViewModifier {
             .padding(.horizontal, showBackground ? 5 : 0)
             .padding(.vertical, showBackground ? 3 : 0)
             .background(
-                showBackground && isHovered
-                    ? Color.primary.opacity(0.08)
-                    : Color.clear
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .fill(
+                        showBackground && isHovered
+                            ? Color.accentColor.opacity(0.18)
+                            : Color.clear
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .stroke(
+                        isHovered ? Color.accentColor.opacity(0.55) : Color.clear,
+                        lineWidth: 1
+                    )
             )
             .cornerRadius(cornerRadius)
+            .brightness(isHovered ? 0.06 : 0.0)
             .scaleEffect(isHovered ? scale : 1.0)
-            .opacity(isHovered ? 1.0 : 0.92)
             .animation(.easeOut(duration: 0.12), value: isHovered)
             .onHover { hovering in
                 isHovered = hovering
@@ -34,7 +44,7 @@ struct HoverFeedbackModifier: ViewModifier {
 }
 
 extension View {
-    func hoverInteractive(scale: CGFloat = 1.04, showBackground: Bool = false, cornerRadius: CGFloat = 6) -> some View {
+    func hoverInteractive(scale: CGFloat = 1.04, showBackground: Bool = true, cornerRadius: CGFloat = 6) -> some View {
         modifier(HoverFeedbackModifier(scale: scale, showBackground: showBackground, cornerRadius: cornerRadius))
     }
 }
