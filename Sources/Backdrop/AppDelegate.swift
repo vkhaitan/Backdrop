@@ -14,6 +14,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.rebuildMenu()
         }
         viewModel.bootstrap()
+
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification,
+            object: nil,
+            queue: .main
+        ) { notification in
+            let closingWindow = notification.object as? NSWindow
+            Task { @MainActor in
+                guard let closingWindow = closingWindow, closingWindow.canBecomeMain else { return }
+                let hasVisibleMainWindow = NSApp.windows.contains {
+                    $0 !== closingWindow && $0.canBecomeMain && $0.isVisible
+                }
+                if !hasVisibleMainWindow {
+                    NSApp.setActivationPolicy(.accessory)
+                }
+            }
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -183,6 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func openMainWindow() {
+        NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         if let window = NSApp.windows.first(where: { $0.canBecomeMain }) {
             window.makeKeyAndOrderFront(nil)
