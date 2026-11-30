@@ -22,11 +22,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ) { notification in
             let closingWindow = notification.object as? NSWindow
             Task { @MainActor in
-                guard let closingWindow = closingWindow, closingWindow.canBecomeMain else { return }
-                let hasVisibleMainWindow = NSApp.windows.contains {
-                    $0 !== closingWindow && $0.canBecomeMain && $0.isVisible
+                guard let closingWindow = closingWindow,
+                      closingWindow.level == .normal,
+                      closingWindow.styleMask.contains(.titled) else { return }
+
+                try? await Task.sleep(nanoseconds: 60_000_000)
+                let hasVisibleWindow = NSApp.windows.contains {
+                    $0 !== closingWindow &&
+                    $0.isVisible &&
+                    $0.level == .normal &&
+                    $0.styleMask.contains(.titled)
                 }
-                if !hasVisibleMainWindow {
+                if !hasVisibleWindow {
                     NSApp.setActivationPolicy(.accessory)
                 }
             }
@@ -202,7 +209,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func openMainWindow() {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
-        if let window = NSApp.windows.first(where: { $0.canBecomeMain }) {
+        if let window = NSApp.windows.first(where: { $0.level == .normal && $0.styleMask.contains(.titled) }) {
+            if window.isMiniaturized {
+                window.deminiaturize(nil)
+            }
             window.makeKeyAndOrderFront(nil)
         }
     }
