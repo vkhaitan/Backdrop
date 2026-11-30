@@ -112,8 +112,10 @@ struct MainView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .sheet(item: $viewModel.selectedWallpaper) { item in
-            WallpaperDetailSheet(item: item, viewModel: viewModel)
+        .onChange(of: viewModel.selectedWallpaper) { selected in
+            if let item = selected {
+                DetailWindowController.shared.show(item: item, viewModel: viewModel)
+            }
         }
         .sheet(isPresented: $viewModel.showSettings) {
             SettingsView(viewModel: viewModel)

@@ -2,6 +2,53 @@ import SwiftUI
 import AppKit
 import BackdropCore
 
+@MainActor
+final class DetailWindowController {
+    static let shared = DetailWindowController()
+    private var window: NSWindow?
+    private var closeObserver: NSObjectProtocol?
+
+    func show(item: WallpaperItem, viewModel: AppViewModel) {
+        let rootView = WallpaperDetailSheet(item: item, viewModel: viewModel) {
+            self.close(viewModel: viewModel)
+        }
+
+        if let existing = window {
+            existing.title = "Preview — \(item.id) (\(item.resolution))"
+            existing.contentViewController = NSHostingController(rootView: rootView)
+            existing.makeKeyAndOrderFront(nil)
+            return
+        }
+
+        let hosting = NSHostingController(rootView: rootView)
+        let win = NSWindow(contentViewController: hosting)
+        win.title = "Preview — \(item.id) (\(item.resolution))"
+        win.setContentSize(NSSize(width: 780, height: 600))
+        win.minSize = NSSize(width: 640, height: 500)
+        win.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        win.isReleasedWhenClosed = false
+        win.center()
+        win.makeKeyAndOrderFront(nil)
+
+        closeObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification,
+            object: win,
+            queue: .main
+        ) { _ in
+            Task { @MainActor in
+                viewModel.selectedWallpaper = nil
+            }
+        }
+
+        self.window = win
+    }
+
+    func close(viewModel: AppViewModel) {
+        window?.orderOut(nil)
+        viewModel.selectedWallpaper = nil
+    }
+}
+
 private enum DetailPreviewMode: String, CaseIterable, Identifiable {
     case desktop = "Desktop Preview"
     case original = "Full Image"
@@ -11,7 +58,7 @@ private enum DetailPreviewMode: String, CaseIterable, Identifiable {
 struct WallpaperDetailSheet: View {
     let item: WallpaperItem
     @ObservedObject var viewModel: AppViewModel
-    @Environment(\.dismiss) private var dismiss
+    var onClose: (() -> Void)? = nil
 
     @State private var previewMode: DetailPreviewMode = .desktop
 
@@ -43,17 +90,20 @@ struct WallpaperDetailSheet: View {
 
                 Button {
                     FullscreenPreviewController.shared.show(item: item, viewModel: viewModel) {
-                        dismiss()
+                        onClose?()
                     }
                 } label: {
                     Label("Fullscreen", systemImage: "arrow.up.left.and.arrow.down.right")
                 }
                 .buttonStyle(.bordered)
+                .hoverInteractive(scale: 1.03)
                 .help("Preview full screen (Esc to exit)")
 
                 Button("Close") {
-                    dismiss()
+                    onClose?()
                 }
+                .keyboardShortcut(.escape, modifiers: [])
+                .hoverInteractive(scale: 1.03)
             }
 
             if previewMode == .desktop {
@@ -106,7 +156,7 @@ struct WallpaperDetailSheet: View {
                 Button {
                     Task {
                         await viewModel.applyWallpaper(item)
-                        dismiss()
+                        onClose?()
                     }
                 } label: {
                     Label("Set as Wallpaper", systemImage: "display")
@@ -126,7 +176,7 @@ struct WallpaperDetailSheet: View {
 
                 Button {
                     viewModel.blockWallpaper(id: item.id)
-                    dismiss()
+                    onClose?()
                 } label: {
                     Label("Block", systemImage: "nosign")
                 }
