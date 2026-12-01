@@ -10,11 +10,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var mainWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let launchedInBackground = ProcessInfo.processInfo.arguments.contains("--background")
+
         setupStatusBar()
         viewModel.onStatusNeedsRefresh = { [weak self] in
             self?.rebuildMenu()
         }
-        viewModel.bootstrap()
+        viewModel.bootstrap(loadInitialGrid: !launchedInBackground)
 
         NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification,
@@ -30,7 +32,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        openMainWindow()
+        if launchedInBackground {
+            NSApp.setActivationPolicy(.accessory)
+        } else {
+            openMainWindow()
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -237,6 +243,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.makeKeyAndOrderFront(nil)
         }
         NSApp.activate(ignoringOtherApps: true)
+
+        if viewModel.wallpapers.isEmpty && !viewModel.isLoading {
+            Task {
+                await viewModel.search(resetPage: true, saveTag: false)
+            }
+        }
     }
 
     func openSettings() {

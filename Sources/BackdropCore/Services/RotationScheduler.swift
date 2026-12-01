@@ -99,6 +99,22 @@ public final class RotationScheduler {
         }
     }
 
+    public static func mostRecentDailySchedule(hour: Int, minute: Int, now: Date) -> Date {
+        let calendar = Calendar.current
+        var components = calendar.dateComponents([.year, .month, .day], from: now)
+        components.hour = hour
+        components.minute = minute
+        components.second = 0
+
+        guard let todayTarget = calendar.date(from: components) else {
+            return now
+        }
+        if todayTarget <= now {
+            return todayTarget
+        }
+        return calendar.date(byAdding: .day, value: -1, to: todayTarget) ?? todayTarget.addingTimeInterval(-24 * 60 * 60)
+    }
+
     public static func shouldRotateOnWake(
         lastRotation: Date?,
         settings: AppSettings,
@@ -106,7 +122,18 @@ public final class RotationScheduler {
     ) -> Bool {
         guard settings.rotationEnabled else { return false }
         guard let last = lastRotation else { return true }
-        return now.timeIntervalSince(last) >= settings.effectiveIntervalSeconds
+
+        switch settings.rotationMode {
+        case .customInterval:
+            return now.timeIntervalSince(last) >= settings.effectiveIntervalSeconds
+        case .daily:
+            let mostRecentScheduled = mostRecentDailySchedule(
+                hour: settings.dailyHour,
+                minute: settings.dailyMinute,
+                now: now
+            )
+            return last < mostRecentScheduled
+        }
     }
 
     public static func buildRotationQuery(

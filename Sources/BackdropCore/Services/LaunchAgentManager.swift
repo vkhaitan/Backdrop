@@ -27,6 +27,12 @@ public final class LaunchAgentManager {
         }
     }
 
+    public func refreshIfEnabled() {
+        if isEnabled() {
+            try? install()
+        }
+    }
+
     private func install() throws {
         let dir = launchAgentURL.deletingLastPathComponent()
         try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -35,7 +41,7 @@ public final class LaunchAgentManager {
 
         let plist: [String: Any] = [
             "Label": Self.bundleIdentifier,
-            "ProgramArguments": [executablePath],
+            "ProgramArguments": [executablePath, "--background"],
             "RunAtLoad": true,
             "KeepAlive": false
         ]

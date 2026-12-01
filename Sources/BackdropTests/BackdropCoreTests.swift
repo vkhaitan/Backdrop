@@ -145,6 +145,24 @@ final class BackdropCoreTests: XCTestCase {
         XCTAssertTrue(RotationScheduler.shouldRotateOnWake(lastRotation: nil, settings: settings, now: now))
     }
 
+    func testShouldRotateOnWakeDailySchedule() {
+        var settings = AppSettings()
+        settings.rotationEnabled = true
+        settings.rotationMode = .daily
+        settings.dailyHour = 9
+        settings.dailyMinute = 0
+
+        let cal = Calendar.current
+        let today942 = cal.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 9, minute: 42))!
+        let yesterday2115 = cal.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 21, minute: 15))!
+        let today0905 = cal.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 9, minute: 5))!
+
+        // Yesterday 21:15 < today 09:00 -> missed today's 09:00 rotation -> MUST rotate
+        XCTAssertTrue(RotationScheduler.shouldRotateOnWake(lastRotation: yesterday2115, settings: settings, now: today942))
+        // Already rotated today at 09:05 -> should NOT rotate again at 09:42
+        XCTAssertFalse(RotationScheduler.shouldRotateOnWake(lastRotation: today0905, settings: settings, now: today942))
+    }
+
     func testBuildRotationQueryDayNight() {
         var settings = AppSettings()
         settings.dayNightEnabled = true

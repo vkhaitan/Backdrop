@@ -61,6 +61,7 @@ public final class AppViewModel: ObservableObject {
 
         var loadedSettings = storage.loadSettings()
         loadedSettings.launchAtLogin = launchAgentManager.isEnabled()
+        launchAgentManager.refreshIfEnabled()
         self.settings = loadedSettings
 
         self.savedTags = storage.loadTags()
@@ -82,9 +83,17 @@ public final class AppViewModel: ObservableObject {
             .store(in: &cancellables)
     }
 
-    public func bootstrap() {
+    public func bootstrap(loadInitialGrid: Bool = true) {
         Task {
-            await search(resetPage: true, saveTag: false)
+            if RotationScheduler.shouldRotateOnWake(
+                lastRotation: settings.lastRotationDate,
+                settings: settings
+            ) {
+                await rotateNextWallpaper()
+            }
+            if loadInitialGrid {
+                await search(resetPage: true, saveTag: false)
+            }
         }
     }
 
