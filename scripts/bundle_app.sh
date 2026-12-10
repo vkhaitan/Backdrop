@@ -21,9 +21,9 @@ elif swift --version 2>/dev/null | grep -q "Swift version 5.8" && [[ -d "/Librar
   fi
 fi
 
-swift build -c release "${BUILD_FLAGS[@]}"
+swift build -c release ${BUILD_FLAGS[@]+"${BUILD_FLAGS[@]}"}
 
-BIN_PATH="$(swift build -c release "${BUILD_FLAGS[@]}" --show-bin-path)/${APP_NAME}"
+BIN_PATH="$(swift build -c release ${BUILD_FLAGS[@]+"${BUILD_FLAGS[@]}"} --show-bin-path)/${APP_NAME}"
 if [[ ! -f "$BIN_PATH" ]]; then
   echo "Error: Release binary not found at $BIN_PATH" >&2
   exit 1
@@ -61,11 +61,13 @@ cat > "$CONTENTS_DIR/Info.plist" << 'EOF'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.1</string>
+    <string>1.0.2</string>
     <key>CFBundleVersion</key>
-    <string>2</string>
+    <string>3</string>
     <key>LSMinimumSystemVersion</key>
     <string>12.0</string>
+    <key>LSUIElement</key>
+    <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSSupportsAutomaticGraphicsSwitching</key>
